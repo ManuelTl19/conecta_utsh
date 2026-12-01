@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:conecta_utsh/helpers/apis.dart';
+import 'package:conecta_utsh/helpers/push_service.dart';
 import 'package:conecta_utsh/modules/app/models/login_model.dart';
 import 'package:conecta_utsh/modules/app/models/login_response_model.dart';
 import 'package:conecta_utsh/modules/app/models/password_reset_model.dart';
@@ -25,8 +28,10 @@ class AuthService {
   final Uri? forgotPasswordEndpoint;
   final Uri? verifyResetCodeEndpoint;
   final Uri? resetPasswordEndpoint;
-  final HttpClient _client;
+  HttpClient? _client;
   final TokenStore _tokenStore;
+
+  HttpClient get _httpClient => _client ??= HttpClient();
 
   Uri get _loginUri => loginEndpoint ?? Apis.login;
   Uri get _registerUri => registerEndpoint ?? Apis.register;
@@ -44,7 +49,56 @@ class AuthService {
 
     final response = LoginResponseModel.fromJson(decoded);
     await _tokenStore.save(response.token);
+    PushService.establecerRol(response.user.role);
+    unawaited(PushService.registrarToken(jwt: response.token));
     return response;
+  }
+
+  Future<LoginUserModel?> restaurarSesion() async {
+    final token = await _tokenStore.read();
+    if (token == null || token.isEmpty) return null;
+
+    try {
+      final response = await authenticatedRequest(
+        method: 'GET',
+        endpoint: Apis.authMe,
+      );
+      final decoded = _decodeResponse(
+        response,
+        'La respuesta del usuario no es válida.',
+      );
+      final rawUser = decoded['usuario'];
+      if (rawUser is! Map<String, dynamic>) {
+        throw const FormatException(
+          'La respuesta no contiene un usuario válido.',
+        );
+      }
+
+      final nombre = [
+        rawUser['nombre'],
+        rawUser['apellidoPaterno'],
+        rawUser['apellidoMaterno'],
+      ].whereType<String>().where((parte) => parte.trim().isNotEmpty).join(' ');
+
+      final user = LoginUserModel.fromJson({
+        'id': rawUser['id'] ?? rawUser['_id'],
+        'nombre': nombre,
+        'correo': rawUser['correo'],
+        'rol': rawUser['rol'],
+        'carrera': rawUser['carrera'],
+        'direccion': rawUser['direccion'],
+      });
+
+      PushService.establecerRol(user.role);
+      unawaited(PushService.registrarToken(jwt: token));
+      return user;
+    } on AuthApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await _tokenStore.clear();
+        return null;
+      }
+      rethrow;
+    }
   }
 
   Future<void> register(RegisterModel model) async {
@@ -102,7 +156,22 @@ class AuthService {
     return {HttpHeaders.authorizationHeader: 'Bearer $token'};
   }
 
-  Future<void> logout() => _tokenStore.clear();
+  Future<void> logout() async {
+    try {
+      final token = await _tokenStore.read();
+      if (token != null && token.isNotEmpty) {
+        await authenticatedRequest(
+          method: 'POST',
+          endpoint: Apis.logout,
+        ).timeout(const Duration(seconds: 5));
+      }
+    } catch (error) {
+      log('No se pudo invalidar la sesión en el servidor.', error: error);
+    } finally {
+      PushService.limpiarSesionLocal();
+      await _tokenStore.clear();
+    }
+  }
 
   Future<String> _post(Uri endpoint, Map<String, dynamic> body) async {
     return _sendRequest(method: 'POST', endpoint: endpoint, body: body);
@@ -131,7 +200,7 @@ class AuthService {
     Map<String, dynamic>? body,
     Map<String, String> headers = const {},
   }) async {
-    final request = await _client
+    final request = await _httpClient
         .openUrl(method, endpoint)
         .timeout(const Duration(seconds: 15));
     request.headers.set(HttpHeaders.acceptHeader, ContentType.json.mimeType);
@@ -195,7 +264,10 @@ class AuthService {
     }
   }
 
-  void close() => _client.close();
+  void close() {
+    _client?.close(force: true);
+    _client = null;
+  }
 }
 
 class AuthApiException implements Exception {

@@ -1,7 +1,8 @@
 class Apis {
-  static const String baseUrl = 'http://192.168.1.3:3000';
+  static const String baseUrl = 'http://192.168.1.4:3000';
 
   static final Uri login = Uri.parse('$baseUrl/api/auth/login');
+  static final Uri logout = Uri.parse('$baseUrl/api/auth/logout');
   static final Uri register = Uri.parse('$baseUrl/api/auth/register');
   static final Uri forgotPassword = Uri.parse(
     '$baseUrl/api/auth/forgot-password',
@@ -25,6 +26,7 @@ class Apis {
   static final Uri currentUser = authMe;
   static final Uri companies = Uri.parse('$baseUrl/api/empresas');
   static final Uri notifications = Uri.parse('$baseUrl/api/notificaciones');
+  static final Uri dispositivoToken = Uri.parse('$baseUrl/api/dispositivos');
   static final Uri unreadNotifications = Uri.parse(
     '$baseUrl/api/notificaciones/no-leidas',
   );

@@ -248,7 +248,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
             child: ProfileScreen(
               authService: widget.authService,
-              onLogout: _logout,
               onUnauthorized: _handleUnauthorized,
               onAccountDeleted: _handleAccountDeleted,
               profileController: _userProfileController,
@@ -289,9 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       AppSettings.isSignedIn = false;
       AppSettings.loginDate = null;
       Navigator.of(context).pushAndRemoveUntil<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => LoginScreen(authService: widget.authService),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
         (_) => false,
       );
     } on TokenStorageException catch (error) {
@@ -319,9 +316,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       AppSettings.isSignedIn = false;
       AppSettings.loginDate = null;
       Navigator.of(context).pushAndRemoveUntil<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => LoginScreen(authService: widget.authService),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
         (_) => false,
       );
     } on TokenStorageException catch (error) {
@@ -350,9 +345,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       AppSettings.loginDate = null;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pushAndRemoveUntil<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => LoginScreen(authService: widget.authService),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
         (_) => false,
       );
       messenger.showSnackBar(

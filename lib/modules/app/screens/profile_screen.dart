@@ -4,28 +4,21 @@ import 'package:resize/resize.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:conecta_utsh/helpers/style.dart';
 import 'package:conecta_utsh/modules/app/components/home_components.dart';
-import 'package:conecta_utsh/modules/app/components/primary_button.dart';
 import 'package:conecta_utsh/modules/app/providers/user_profile_controller.dart';
 import 'package:conecta_utsh/modules/app/models/user_profile_model.dart';
 import 'package:conecta_utsh/modules/app/screens/edit_profile_screen.dart';
-import 'package:conecta_utsh/modules/app/screens/change_password_screen.dart';
 import 'package:conecta_utsh/modules/app/screens/delete_account_screen.dart';
 import 'package:conecta_utsh/modules/app/services/auth_service.dart';
 import 'package:conecta_utsh/modules/app/services/user_profile_service.dart';
 import 'package:conecta_utsh/modules/company/providers/company_controller.dart';
 import 'package:conecta_utsh/modules/favoritos/providers/favoritos_controller.dart';
 import 'package:conecta_utsh/modules/favoritos/screens/favoritos_screen.dart';
-import 'package:conecta_utsh/modules/notifications/components/notification_bell_button.dart';
-import 'package:conecta_utsh/modules/notifications/providers/notificaciones_controller.dart';
-import 'package:conecta_utsh/modules/notifications/screens/notificaciones_screen.dart';
 import 'package:conecta_utsh/modules/resenas/services/resenas_service.dart';
 import 'package:conecta_utsh/modules/solicitudes/services/solicitudes_service.dart';
-import 'package:conecta_utsh/utils/widgets/dialogs.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     required this.authService,
-    required this.onLogout,
     required this.onUnauthorized,
     required this.onAccountDeleted,
     required this.profileController,
@@ -37,7 +30,6 @@ class ProfileScreen extends StatefulWidget {
   });
 
   final AuthService authService;
-  final Future<void> Function() onLogout;
   final Future<void> Function() onUnauthorized;
   final Future<void> Function() onAccountDeleted;
   final UserProfileController profileController;
@@ -125,19 +117,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _changePassword() async {
-    final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => ChangePasswordScreen(profileService: _profileService),
-      ),
-    );
-    if (changed == true && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Contraseña actualizada')));
-    }
-  }
-
   Future<void> _deleteAccount() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -145,40 +124,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           profileService: _profileService,
           onUnauthorized: widget.onUnauthorized,
           onAccountDeleted: widget.onAccountDeleted,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _confirmLogout() async {
-    final shouldLogout = await Dialogs.showConfirmDialogDelete(
-      context,
-      title: 'Cerrar sesión',
-      message: '¿Deseas salir de tu cuenta?',
-      icon: Icons.logout_rounded,
-      confirmText: 'Cerrar sesión',
-      cancelText: 'Cancelar',
-      confirmColor: Theme.of(context).colorScheme.error,
-      cancelColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-    );
-    if (shouldLogout == true) await widget.onLogout();
-  }
-
-  void _openNotifications() {
-    final notificationController = Provider.of<NotificacionesController>(
-      context,
-      listen: false,
-    );
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChangeNotifierProvider<NotificacionesController>.value(
-          value: notificationController,
-          child: NotificacionesScreen(
-            userRole: widget.userRole,
-            solicitudesService: widget.solicitudesService,
-            resenasService: widget.resenasService,
-            onSolicitudesUpdated: widget.onSolicitudesUpdated,
-          ),
         ),
       ),
     );
@@ -216,10 +161,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: colors.surface,
       appBar: AppBar(
         title: const Text('Mi perfil'),
+        centerTitle: true,
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         surfaceTintColor: Colors.transparent,
-        actions: [NotificationBellButton(onPressed: _openNotifications)],
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: IconButton.filledTonal(
+              tooltip: 'Editar perfil',
+              onPressed: _editProfile,
+              icon: const Icon(Icons.edit_outlined),
+              style: IconButton.styleFrom(
+                foregroundColor: colors.primary,
+                backgroundColor: colors.primary.withValues(alpha: .1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: _isLoading
           ? _buildProfileSkeleton(colors)
@@ -228,6 +190,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           : _profile == null
           ? _buildLoadError(context)
           : RefreshIndicator(
+              color: colors.primary,
+              backgroundColor: colors.surfaceContainerHigh,
               onRefresh: () => _loadProfile(showRefreshMessage: true),
               child: _buildProfile(context, _profile!),
             ),
@@ -377,34 +341,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ListView(
       padding: Style.getPaddingSymmetric(horizontal: 22, vertical: 18),
       children: [
-        Center(
-          child: Column(
-            children: [
-              UserAvatar(
-                name: profile.nombreCompleto,
-                initials: profile.iniciales,
-                size: 104,
-              ),
-              SizedBox(height: 14.h),
-              Text(
-                profile.nombreCompletoPresentacion,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: colors.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: 5.h),
-              Text(
-                profile.carrera,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 24.h),
+        _ProfileHero(profile: profile),
+        SizedBox(height: 18.h),
         Row(
           children: [
             Expanded(
@@ -445,9 +383,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           SizedBox(height: 10.h),
         ],
-        SizedBox(height: 10.h),
+        SizedBox(height: 18.h),
         Text(
-          'Accesos',
+          'Tu cuenta',
           style: Style.getHeaderTwo(
             color: colors.onSurface,
             fontSize: 14,
@@ -472,27 +410,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
         _ProfileAccessItem(
           label: 'Mis empresas favoritas',
-          icon: Icons.bookmark_border_rounded,
+          icon: Icons.favorite_border_rounded,
           onTap: _openFavorites,
-        ),
-        Builder(
-          builder: (context) {
-            final notificationController = context
-                .watch<NotificacionesController>();
-            return _ProfileAccessItem(
-              label: 'Notificaciones',
-              icon: Icons.notifications_none_rounded,
-              trailing: notificationController.unreadCount > 0
-                  ? '${notificationController.unreadCount}'
-                  : null,
-              onTap: _openNotifications,
-            );
-          },
-        ),
-        _ProfileAccessItem(
-          label: 'Cambiar contraseña',
-          icon: Icons.lock_outline_rounded,
-          onTap: _changePassword,
         ),
         if (profile.esEstudiante)
           _ProfileAccessItem(
@@ -501,15 +420,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: colors.error,
             onTap: _deleteAccount,
           ),
-        _ProfileAccessItem(
-          label: 'Cerrar sesión',
-          icon: Icons.logout_rounded,
-          color: colors.error,
-          onTap: _confirmLogout,
+        SizedBox(height: 14.h),
+      ],
+    );
+  }
+}
+
+class _ProfileHero extends StatelessWidget {
+  const _ProfileHero({required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: colors.outlineVariant, width: 1.5),
+          ),
+          child: UserAvatar(
+            name: profile.nombreCompleto,
+            initials: profile.iniciales,
+            size: 84,
+          ),
         ),
-        SizedBox(height: 18.h),
-        PrimaryButton(label: 'Editar perfil', onPressed: _editProfile),
-        SizedBox(height: 20.h),
+        const SizedBox(height: 13),
+        Text(
+          profile.nombreCompletoPresentacion,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: colors.onSurface,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          profile.carrera,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.verified_user_outlined,
+                size: 14,
+                color: colors.primary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                profile.esEstudiante ? 'Estudiante' : 'Miembro',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -532,8 +519,16 @@ class _ProfileSummaryCard extends StatelessWidget {
     return Container(
       padding: Style.getPaddingSymmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
+        color: colors.surfaceContainerLow.withValues(alpha: .82),
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .55)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: .035),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -584,8 +579,16 @@ class _ProfileInfoCard extends StatelessWidget {
     return Container(
       padding: Style.getPaddingAll(16),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            colors.surfaceContainerLow.withValues(alpha: .92),
+            colors.surfaceContainerLowest.withValues(alpha: .86),
+          ],
+        ),
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .55)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,14 +625,12 @@ class _ProfileAccessItem extends StatelessWidget {
     required this.icon,
     this.color,
     this.onTap,
-    this.trailing,
   });
 
   final String label;
   final IconData icon;
   final Color? color;
   final VoidCallback? onTap;
-  final String? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -638,8 +639,16 @@ class _ProfileAccessItem extends StatelessWidget {
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
+        color: colors.surfaceContainerLow.withValues(alpha: .82),
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: .55)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.shadow.withValues(alpha: .035),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -663,17 +672,6 @@ class _ProfileAccessItem extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (trailing != null)
-                  Padding(
-                    padding: EdgeInsets.only(right: 8.w),
-                    child: Text(
-                      trailing!,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: foreground,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
                 Icon(
                   Icons.chevron_right_rounded,
                   color: color ?? colors.onSurfaceVariant,

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "581941357882",
+    "project_id": "vinculautsh",
+    "storage_bucket": "vinculautsh.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:581941357882:android:a8d4955f5f7e5a1ebfb403",
+        "android_client_info": {
+          "package_name": "com.example.conecta_utsh"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_ebh7dfNw18n-ZCFheKjxWGpnwI0q03A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

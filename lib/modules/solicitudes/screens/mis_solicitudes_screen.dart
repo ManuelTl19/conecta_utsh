@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:conecta_utsh/helpers/style.dart';
 import 'package:conecta_utsh/modules/resenas/services/resenas_service.dart';
+import 'package:conecta_utsh/modules/solicitudes/components/solicitud_back_button.dart';
 import 'package:conecta_utsh/modules/solicitudes/components/solicitud_card.dart';
 import 'package:conecta_utsh/modules/solicitudes/models/solicitud_model.dart';
 import 'package:conecta_utsh/modules/solicitudes/models/resumen_solicitudes_model.dart';
@@ -92,9 +93,13 @@ class _MisSolicitudesScreenState extends State<MisSolicitudesScreen> {
       await _load();
       await widget.onSolicitudesUpdated?.call();
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(result.message)));
+      await Dialogs.showSimpleDialog(
+        context,
+        title: 'Solicitud cancelada',
+        message: result.message,
+        icon: Icons.check_circle_outline_rounded,
+        color: Style.getSuccessColor(),
+      );
     } on SolicitudesApiException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -111,6 +116,11 @@ class _MisSolicitudesScreenState extends State<MisSolicitudesScreen> {
       backgroundColor: colors.surface,
       appBar: AppBar(
         title: const Text('Mis solicitudes'),
+        centerTitle: true,
+        leadingWidth: 62,
+        leading: SolicitudBackButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         backgroundColor: colors.surface,
         foregroundColor: colors.onSurface,
         surfaceTintColor: Colors.transparent,
@@ -146,34 +156,60 @@ class _MisSolicitudesScreenState extends State<MisSolicitudesScreen> {
             _InlineError(message: _errorMessage!, onRetry: _load),
           if (summary != null) ...[
             _SummaryCard(summary: summary),
-            const SizedBox(height: 18),
+            const SizedBox(height: 24),
           ],
           if (requests.isEmpty && !_isLoading)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 44),
+            Container(
+              margin: const EdgeInsets.only(top: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow.withValues(alpha: .86),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: colors.outlineVariant.withValues(alpha: .6),
+                ),
+              ),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.assignment_outlined,
-                    size: 46,
-                    color: colors.onSurfaceVariant,
+                  Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: .1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.assignment_outlined,
+                      size: 32,
+                      color: colors.primary,
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   Text(
-                    'Aún no tienes solicitudes',
+                    'Tu siguiente paso empieza aquí',
+                    textAlign: TextAlign.center,
                     style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Cuando solicites una estadía, podrás seguir su avance desde esta pantalla.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.onSurfaceVariant,
+                      height: 1.4,
                     ),
                   ),
                 ],
               ),
             ),
           if (active.isNotEmpty) ...[
-            Text(
-              'Activas',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            _SectionHeading(
+              title: 'En proceso',
+              count: active.length,
+              icon: Icons.timelapse_rounded,
             ),
             const SizedBox(height: 10),
             for (final request in active) ...[
@@ -188,12 +224,11 @@ class _MisSolicitudesScreenState extends State<MisSolicitudesScreen> {
             ],
           ],
           if (history.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Historial',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            const SizedBox(height: 16),
+            _SectionHeading(
+              title: 'Historial',
+              count: history.length,
+              icon: Icons.history_rounded,
             ),
             const SizedBox(height: 10),
             for (final request in history) ...[
@@ -246,41 +281,166 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Card(
-      elevation: 0,
-      color: colors.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${summary.totalActivas} de ${summary.limiteSolicitudes} empresas activas',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: colors.onPrimaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${summary.espaciosDisponibles} espacios disponibles',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onPrimaryContainer,
-              ),
-            ),
-            if (summary.tieneEmpresaConfirmada) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Ya tienes una empresa confirmada.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onPrimaryContainer,
-                  fontWeight: FontWeight.w600,
+    final progress = summary.limiteSolicitudes > 0
+        ? (summary.totalActivas / summary.limiteSolicitudes)
+              .clamp(0.0, 1.0)
+              .toDouble()
+        : 0.0;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.primary, colors.primary.withValues(alpha: .84)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: colors.primary.withValues(alpha: .14),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colors.onPrimary.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  Icons.track_changes_rounded,
+                  color: colors.onPrimary,
+                  size: 19,
                 ),
               ),
+              const SizedBox(width: 11),
+              SizedBox(
+                width: 1,
+                height: 48,
+                child: ColoredBox(
+                  color: colors.onPrimary.withValues(alpha: .24),
+                ),
+              ),
+              const SizedBox(width: 12),
             ],
-          ],
-        ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Resumen de estadías',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onPrimary.withValues(alpha: .86),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${summary.totalActivas}/${summary.limiteSolicitudes}',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.onPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 4,
+                    backgroundColor: colors.onPrimary.withValues(alpha: .2),
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.onPrimary),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    Icon(
+                      summary.tieneEmpresaConfirmada
+                          ? Icons.verified_rounded
+                          : Icons.add_circle_outline_rounded,
+                      color: colors.onPrimary.withValues(alpha: .9),
+                      size: 14,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        summary.tieneEmpresaConfirmada
+                            ? 'Empresa confirmada'
+                            : '${summary.espaciosDisponibles} espacios disponibles',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onPrimary.withValues(alpha: .9),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({
+    required this.title,
+    required this.count,
+    required this.icon,
+  });
+
+  final String title;
+  final int count;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: colors.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: colors.primary.withValues(alpha: .1),
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Text(
+            '$count',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

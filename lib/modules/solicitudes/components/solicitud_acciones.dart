@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:conecta_utsh/helpers/style.dart';
 import 'package:conecta_utsh/modules/company/models/company_model.dart';
 import 'package:conecta_utsh/modules/solicitudes/models/solicitud_estado.dart';
 import 'package:conecta_utsh/modules/solicitudes/models/solicitud_model.dart';
 import 'package:conecta_utsh/modules/solicitudes/models/resumen_solicitudes_model.dart';
 import 'package:conecta_utsh/modules/solicitudes/services/solicitudes_service.dart';
+import 'package:conecta_utsh/utils/widgets/dialogs.dart';
 
 class SolicitudAcciones extends StatefulWidget {
   const SolicitudAcciones({
@@ -143,9 +145,16 @@ class _SolicitudAccionesState extends State<SolicitudAcciones> {
       final message = result.totalCanceladas > 0
           ? '${result.message}\nSe cancelaron ${result.totalCanceladas} solicitudes pendientes'
           : result.message;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      await Dialogs.showSimpleDialog(
+        context,
+        title: origin == SolicitudOrigen.propia
+            ? 'Empresa registrada'
+            : '¡Solicitud enviada!',
+        message: message,
+        icon: Icons.check_circle_outline_rounded,
+        color: Style.getSuccessColor(),
+        duration: 2500,
+      );
     } on SolicitudesApiException catch (error) {
       if (!mounted) return;
       setState(() => _errorMessage = error.message);

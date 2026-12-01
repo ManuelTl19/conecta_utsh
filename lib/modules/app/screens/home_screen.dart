@@ -233,7 +233,6 @@ class _HomeScreenState extends State<HomeScreen>
             resenasService: context.read<ResenasService>(),
             solicitudesService: widget.solicitudesService,
             onSolicitudesUpdated: _refreshNotificationCount,
-            onLogout: _logout,
             userRole: widget.user.role,
             profileController: userProfileController,
             onUnauthorized: widget.onUnauthorized ?? _logout,

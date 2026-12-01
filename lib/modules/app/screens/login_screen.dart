@@ -15,11 +15,9 @@ import 'package:conecta_utsh/modules/app/screens/forgot_password_email_screen.da
 import 'package:conecta_utsh/modules/app/screens/forgot_password_code_screen.dart';
 import 'package:conecta_utsh/modules/app/screens/dashboard_screen.dart';
 import 'package:conecta_utsh/modules/app/screens/register_screen.dart';
-import 'package:conecta_utsh/modules/app/screens/user_preferences_screen.dart';
 import 'package:conecta_utsh/modules/app/services/auth_service.dart';
 import 'package:conecta_utsh/modules/app/services/password_reset_state_store.dart';
 import 'package:conecta_utsh/modules/app/services/token_store.dart';
-import 'package:conecta_utsh/modules/app/services/user_preferences_service.dart';
 import 'package:conecta_utsh/utils/widgets/dialogs.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -93,16 +91,12 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       AppSettings.isSignedIn = true;
       AppSettings.loginDate = DateTime.now().toIso8601String();
-      final destination =
-          await const UserPreferencesService().hasSeen(response.user.id)
-          ? DashboardScreen(user: response.user, authService: _authService)
-          : UserPreferencesScreen(
-              user: response.user,
-              authService: _authService,
-            );
-      if (!mounted) return;
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => destination));
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              DashboardScreen(user: response.user, authService: _authService),
+        ),
+      );
     } on AuthApiException catch (error) {
       if (mounted) {
         await _showMessage(error.message, title: 'No se pudo iniciar sesión');
