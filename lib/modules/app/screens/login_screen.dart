@@ -97,6 +97,10 @@ class _LoginScreenState extends State<LoginScreen> {
               DashboardScreen(user: response.user, authService: _authService),
         ),
       );
+    } on UnsupportedUserRoleException catch (error) {
+      if (mounted) {
+        await _showMessage(error.message, title: 'Acceso no disponible');
+      }
     } on AuthApiException catch (error) {
       if (mounted) {
         await _showMessage(error.message, title: 'No se pudo iniciar sesión');

@@ -28,14 +28,15 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
+  prefs = await SharedPreferences.getInstance();
+  await AppSettings.getSettings();
+
   try {
     await PushService.initialize();
   } catch (error) {
     debugPrint('No se pudo inicializar el servicio push: $error');
   }
 
-  prefs = await SharedPreferences.getInstance();
-  await AppSettings.getSettings();
   runApp(const MainApp());
   unawaited(PushService.manejarNotificacionInicial());
 }

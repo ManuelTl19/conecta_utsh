@@ -48,6 +48,10 @@ class AuthService {
     }
 
     final response = LoginResponseModel.fromJson(decoded);
+    if (!response.user.isStudent) {
+      throw const UnsupportedUserRoleException();
+    }
+
     await _tokenStore.save(response.token);
     PushService.establecerRol(response.user.role);
     unawaited(PushService.registrarToken(jwt: response.token));
@@ -79,15 +83,25 @@ class AuthService {
         rawUser['apellidoPaterno'],
         rawUser['apellidoMaterno'],
       ].whereType<String>().where((parte) => parte.trim().isNotEmpty).join(' ');
+      final nombreCorto = [
+        rawUser['nombre'],
+        rawUser['apellidoPaterno'],
+      ].whereType<String>().where((parte) => parte.trim().isNotEmpty).join(' ');
 
       final user = LoginUserModel.fromJson({
         'id': rawUser['id'] ?? rawUser['_id'],
         'nombre': nombre,
+        'nombreCorto': nombreCorto,
         'correo': rawUser['correo'],
         'rol': rawUser['rol'],
         'carrera': rawUser['carrera'],
         'direccion': rawUser['direccion'],
       });
+
+      if (!user.isStudent) {
+        await logout();
+        return null;
+      }
 
       PushService.establecerRol(user.role);
       unawaited(PushService.registrarToken(jwt: token));
@@ -283,4 +297,13 @@ class AuthApiException implements Exception {
 
   @override
   String toString() => 'AuthApiException($statusCode): $message';
+}
+
+class UnsupportedUserRoleException implements Exception {
+  const UnsupportedUserRoleException();
+
+  String get message => 'Esta aplicación es exclusiva para estudiantes.';
+
+  @override
+  String toString() => message;
 }

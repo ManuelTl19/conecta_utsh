@@ -14,8 +14,11 @@ import 'package:conecta_utsh/modules/app/services/token_store.dart';
 import 'package:conecta_utsh/modules/resenas/services/resenas_service.dart';
 import 'package:conecta_utsh/modules/solicitudes/screens/solicitud_detalle_screen.dart';
 import 'package:conecta_utsh/modules/solicitudes/services/solicitudes_service.dart';
+import 'package:conecta_utsh/helpers/providers/providers.dart';
 
 class PushService {
+  static const _notificationsPreferenceKey = 'settings_push_notifications';
+
   static const _channel = AndroidNotificationChannel(
     'high_importance_channel',
     'Notificaciones',
@@ -32,6 +35,7 @@ class PushService {
   static StreamSubscription<RemoteMessage>? _foregroundSubscription;
   static StreamSubscription<RemoteMessage>? _openedSubscription;
   static bool _initialized = false;
+  static bool _notificationsEnabled = true;
   static bool _navigationReady = false;
   static Map<String, dynamic>? _pendingNavigationData;
   static String? _userRole;
@@ -39,7 +43,10 @@ class PushService {
   static Future<void> initialize() async {
     if (_initialized) return;
 
-    await _fcm.requestPermission();
+    _notificationsEnabled = prefs.getBool(_notificationsPreferenceKey) ?? true;
+    if (_notificationsEnabled) {
+      await _fcm.requestPermission();
+    }
 
     await _localNotifications.initialize(
       settings: const InitializationSettings(
@@ -108,7 +115,45 @@ class PushService {
     _userRole = null;
   }
 
+  static Future<void> setNotificationsEnabled(bool enabled) async {
+    if (_notificationsEnabled == enabled) return;
+
+    final previousValue = _notificationsEnabled;
+    final saved = await prefs.setBool(_notificationsPreferenceKey, enabled);
+    if (!saved) {
+      throw StateError('No se pudo guardar la preferencia de notificaciones.');
+    }
+    _notificationsEnabled = enabled;
+
+    try {
+      if (enabled) {
+        await _fcm.requestPermission();
+        final token = await _fcm.getToken();
+        if (token != null && token.isNotEmpty) {
+          await _solicitarDispositivo('POST', body: {'token': token});
+        }
+      } else {
+        await _solicitarDispositivo('DELETE');
+      }
+    } catch (error) {
+      _notificationsEnabled = previousValue;
+      final restored = await prefs.setBool(
+        _notificationsPreferenceKey,
+        previousValue,
+      );
+      if (!restored) {
+        throw StateError(
+          'No se pudo revertir la preferencia de notificaciones tras el error: '
+          '$error',
+        );
+      }
+      rethrow;
+    }
+  }
+
   static Future<void> registrarToken({String? jwt}) async {
+    if (!_notificationsEnabled) return;
+
     try {
       final token = await _fcm.getToken();
       if (token == null || token.isEmpty) return;
@@ -129,7 +174,7 @@ class PushService {
   }
 
   static Future<void> _registrarToken(String token, {String? jwt}) async {
-    if (token.isEmpty) return;
+    if (!_notificationsEnabled || token.isEmpty) return;
 
     try {
       await _solicitarDispositivo('POST', jwt: jwt, body: {'token': token});
@@ -172,6 +217,8 @@ class PushService {
   }
 
   static Future<void> _mostrarNotificacionLocal(RemoteMessage message) async {
+    if (!_notificationsEnabled) return;
+
     try {
       final notification = message.notification;
 

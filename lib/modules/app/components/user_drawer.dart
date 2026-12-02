@@ -22,6 +22,11 @@ class UserDrawer extends StatelessWidget {
   final bool showStudentOptions;
 
   static const _options = [
+    (
+      label: 'Mi perfil',
+      icon: Icons.person_outline_rounded,
+      studentOnly: false,
+    ),
     (label: 'Empresas', icon: Icons.business_outlined, studentOnly: false),
     (
       label: 'Mis solicitudes',
@@ -53,49 +58,50 @@ class UserDrawer extends StatelessWidget {
       child: SafeArea(
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                tooltip: 'Cerrar menú',
-                onPressed: onClose,
-                icon: Icon(Icons.close, color: colors.onSurface),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 12, 18),
+              child: Row(
+                children: [
+                  UserAvatar(name: name, size: 54),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: colors.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          role.isEmpty ? 'Usuario' : role,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Cerrar menú',
+                    onPressed: onClose,
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            UserAvatar(name: name, size: 76),
-            const SizedBox(height: 10),
-            Text(
-              name,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: colors.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  role,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: colors.onSurfaceVariant),
-                ),
-                const SizedBox(width: 4),
-                Icon(Icons.verified_rounded, size: 14, color: colors.primary),
-              ],
-            ),
-            TextButton(
-              onPressed: () => onOption('Mi perfil'),
-              child: Text(
-                'Mi perfil',
-                style: Theme.of(context).textTheme.labelLarge
-                    ?.copyWith(color: colors.primary),
-              ),
-            ),
-            const SizedBox(height: 10),
+            Divider(height: 1, color: colors.outlineVariant),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 children: [
                   for (final option in _options)
                     if (showStudentOptions || !option.studentOnly)
@@ -145,9 +151,18 @@ class _DrawerItem extends StatelessWidget {
     return Tooltip(
       message: label,
       child: ListTile(
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-        leading: Icon(icon, size: 20, color: color ?? colors.onSurfaceVariant),
+        visualDensity: const VisualDensity(vertical: -1),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        leading: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: (color ?? colors.primary).withValues(alpha: .1),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 19, color: color ?? colors.primary),
+        ),
         title: Text(
           label,
           style: Theme.of(context).textTheme.bodyMedium

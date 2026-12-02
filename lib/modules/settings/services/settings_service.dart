@@ -1,4 +1,5 @@
 import 'package:conecta_utsh/helpers/providers/providers.dart';
+import 'package:conecta_utsh/helpers/push_service.dart';
 
 class SettingsService {
   const SettingsService();
@@ -17,6 +18,11 @@ class SettingsService {
     if (!_defaults.containsKey(id)) {
       throw ArgumentError.value(id, 'id', 'La opción no es persistible.');
     }
+    if (id == 'push_notifications') {
+      await PushService.setNotificationsEnabled(value);
+      return;
+    }
+
     final saved = await prefs.setBool('settings_$id', value);
     if (!saved) {
       throw StateError('No se pudo guardar la preferencia "$id".');

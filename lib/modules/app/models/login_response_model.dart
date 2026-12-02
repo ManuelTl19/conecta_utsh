@@ -45,6 +45,7 @@ class LoginUserModel {
     this.career,
     this.academicDirection,
     this.location,
+    this.displayName,
   });
 
   final String id;
@@ -54,6 +55,23 @@ class LoginUserModel {
   final String? career;
   final String? academicDirection;
   final String? location;
+  final String? displayName;
+
+  String get shortName {
+    final preferredName = displayName?.trim();
+    if (preferredName != null && preferredName.isNotEmpty) {
+      return preferredName;
+    }
+
+    return name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .join(' ');
+  }
+
+  bool get isStudent => role.trim().toLowerCase() == 'estudiante';
 
   bool get isInformationTechnologyCareer {
     final normalizedCareer = '${career ?? ''} ${academicDirection ?? ''}'
@@ -76,6 +94,8 @@ class LoginUserModel {
     final career = json['carrera'];
     final academicDirection = json['direccion'];
     final location = json['ubicacion'] ?? json['estado'] ?? json['ciudad'];
+    final displayName = json['nombreCorto'];
+    final paternalSurname = json['apellidoPaterno'];
 
     if (id == null || name is! String || email is! String || role is! String) {
       throw const FormatException(
@@ -89,10 +109,13 @@ class LoginUserModel {
       email: email,
       role: role,
       career: career is String ? career : null,
-      academicDirection: academicDirection is String
-          ? academicDirection
-          : null,
+      academicDirection: academicDirection is String ? academicDirection : null,
       location: location is String ? location : null,
+      displayName: displayName is String
+          ? displayName
+          : paternalSurname is String
+          ? '$name $paternalSurname'
+          : null,
     );
   }
 }

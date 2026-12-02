@@ -380,7 +380,7 @@ class _HomeScreenState extends State<HomeScreen>
                   bottom: 0,
                   width: MediaQuery.sizeOf(context).width * .8,
                   child: UserDrawer(
-                    name: widget.user.name,
+                    name: widget.user.shortName,
                     role: widget.user.role,
                     onClose: () => setState(() => _isDrawerOpen = false),
                     onSettings: () {
@@ -428,12 +428,16 @@ class _HomeScreenState extends State<HomeScreen>
                       children: [
                         Text(
                           '¡Bienvenido de nuevo!',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: colors.onSurfaceVariant),
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          widget.user.name,
+                          widget.user.shortName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
                                 color: colors.onSurface,
@@ -444,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   NotificationBellButton(onPressed: _openNotifications),
-                  UserAvatar(name: widget.user.name, onTap: _openProfile),
+                  UserAvatar(name: widget.user.shortName, onTap: _openProfile),
                 ],
               ),
               const SizedBox(height: 23),

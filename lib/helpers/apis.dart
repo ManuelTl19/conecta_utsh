@@ -1,5 +1,5 @@
 class Apis {
-  static const String baseUrl = 'http://192.168.1.4:3000';
+  static const String baseUrl = 'http://192.168.1.6:3000';
   static final Uri login = Uri.parse('$baseUrl/api/auth/login');
   static final Uri logout = Uri.parse('$baseUrl/api/auth/logout');
   static final Uri register = Uri.parse('$baseUrl/api/auth/register');
