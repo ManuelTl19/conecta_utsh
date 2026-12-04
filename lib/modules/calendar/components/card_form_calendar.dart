@@ -138,9 +138,24 @@ class _CardFormCalendarState extends State<CardFormCalendar> {
 
     final now = DateTime.now();
     var date = DateTime(now.year, now.month, now.day);
+
+    // Calcular el último día del cuatrimestre actual
+    late final DateTime finCuatrimestre;
+    if (now.month <= 4) {
+      // Periodo Enero - Abril (termina 30 de abril)
+      finCuatrimestre = DateTime(now.year, 4, 30);
+    } else if (now.month <= 8) {
+      // Periodo Mayo - Agosto (termina 31 de agosto)
+      finCuatrimestre = DateTime(now.year, 8, 31);
+    } else {
+      // Periodo Septiembre - Diciembre (termina 31 de diciembre)
+      finCuatrimestre = DateTime(now.year, 12, 31);
+    }
+
     final dates = <AvailableDateModel>[];
 
-    for (int i = 0; i < 60 && dates.length < 5; i++) {
+    // Recorre desde hoy hasta el último día del bloque actual
+    while (!date.isAfter(finCuatrimestre)) {
       if (weekdaysPermitidos.contains(date.weekday)) {
         final rawDate =
             '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
@@ -150,6 +165,7 @@ class _CardFormCalendarState extends State<CardFormCalendar> {
       }
       date = date.add(const Duration(days: 1));
     }
+
     return dates;
   }
 
@@ -267,8 +283,17 @@ class _CardFormCalendarState extends State<CardFormCalendar> {
     } catch (error) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo agendar la cita: $error')),
+
+        final mensaje = error is CitaApiException
+            ? (error.message ?? 'No se pudo agendar la cita.')
+            : 'Ocurrió un error inesperado al agendar la cita.';
+
+        await Dialogs.showInfoDialog(
+          context,
+          title: 'No se pudo agendar la cita',
+          message: mensaje,
+          icon: Icons.event_busy_rounded,
+          color: Style.getErrorColor(),
         );
       }
       return;
@@ -614,75 +639,68 @@ class _CardFormCalendarState extends State<CardFormCalendar> {
             ),
           ),
           const SizedBox(height: 8),
-          Row(
-            children: List.generate(
-              _currentAvailability.availableDates.length,
-              (index) {
-                final item = _currentAvailability.availableDates[index];
-                final isSelected = _selectedDateIndex == index;
+          SizedBox(
+  height: 54,
+  child: ListView.separated(
+    scrollDirection: Axis.horizontal,
+    itemCount: _currentAvailability.availableDates.length,
+    separatorBuilder: (_, _) => const SizedBox(width: 8),
+    itemBuilder: (context, index) {
+      final item = _currentAvailability.availableDates[index];
+      final isSelected = _selectedDateIndex == index;
 
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right:
-                          index < _currentAvailability.availableDates.length - 1
-                          ? 10
-                          : 0,
-                    ),
-                    child: InkWell(
-                      borderRadius: Style.getCircularBorderRadius(12),
-                      onTap: () {
-                        setState(() {
-                          _selectedDateIndex = index;
-                          _selectedTimeIndex = -1;
-                        });
-                        unawaited(_loadAvailabilityFor(index));
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? _brandGreen
-                              : colors.surfaceContainerLowest,
-                          borderRadius: Style.getCircularBorderRadius(12),
-                          border: Border.all(
-                            color: isSelected
-                                ? _brandGreen
-                                : colors.outlineVariant.withValues(alpha: 0.6),
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              item.labelDate,
-                              style: Style.getHeaderThree(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: isSelected
-                                    ? Style.getInverseTextColor()
-                                    : Style.getTextColor(),
-                              ),
-                            ),
-                            Text(
-                              item.dayName,
-                              style: Style.getHeaderThree(
-                                fontSize: 9,
-                                color: isSelected
-                                    ? Style.getInverseTextColor().withValues(
-                                        alpha: 0.9,
-                                      )
-                                    : Style.getObscureTextColor(),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
+      return InkWell(
+        borderRadius: Style.getCircularBorderRadius(12),
+        onTap: () {
+          setState(() {
+            _selectedDateIndex = index;
+            _selectedTimeIndex = -1;
+          });
+          unawaited(_loadAvailabilityFor(index));
+        },
+        child: Container(
+          width: 68,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? _brandGreen
+                : colors.surfaceContainerLowest,
+            borderRadius: Style.getCircularBorderRadius(12),
+            border: Border.all(
+              color: isSelected
+                  ? _brandGreen
+                  : colors.outlineVariant.withValues(alpha: 0.6),
             ),
           ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                item.labelDate,
+                style: Style.getHeaderThree(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: isSelected
+                      ? Style.getInverseTextColor()
+                      : Style.getTextColor(),
+                ),
+              ),
+              Text(
+                item.dayName,
+                style: Style.getHeaderThree(
+                  fontSize: 9,
+                  color: isSelected
+                      ? Style.getInverseTextColor().withValues(alpha: 0.9)
+                      : Style.getObscureTextColor(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  ),
+),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
