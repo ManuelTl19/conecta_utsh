@@ -30,7 +30,7 @@ class ColorPickerDialogState extends State<ColorPickerDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Style.getBackgroundColor(),
+      backgroundColor: Style.getCardColor(),
       title: Text(widget.title, style: TextStyle(color: selectedColor)),
       content: SingleChildScrollView(
         child: ColorPicker(
@@ -50,6 +50,7 @@ class ColorPickerDialogState extends State<ColorPickerDialog> {
             widget.onDone(widget.oldColor);
           },
           color: Style.getCardColor(),
+          shape: 1,
           child: Text(
             MultiLanguages.of(context)!.translate('cancel'),
             style: TextStyle(color: selectedColor),

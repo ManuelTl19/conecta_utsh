@@ -101,6 +101,13 @@ class MainApp extends StatelessWidget {
       fontFamily: GoogleFonts.outfit().fontFamily,
       scaffoldBackgroundColor: surface,
       dividerColor: outline,
+      dialogTheme: DialogThemeData(
+        backgroundColor: isDark
+            ? Style.backgroundCardDark
+            : Style.backgroundCard,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: Style.getBorderRadius()),
+      ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)

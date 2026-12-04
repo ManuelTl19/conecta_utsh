@@ -44,9 +44,9 @@ class Dialogs {
       barrierDismissible: false,
       builder: (context) {
         return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: Style.getBorderRadius()),
+          backgroundColor: Style.getCardColor(),
+          surfaceTintColor: Colors.transparent,
           child: Padding(
             padding: EdgeInsets.all(20.w),
             child: Row(
@@ -125,10 +125,11 @@ class Dialogs {
                   backgroundColor: color,
                   foregroundColor: Style.getInverseTextColor(),
                   minimumSize: Size.fromHeight(46.h),
+                  side: BorderSide.none,
                   shape: RoundedRectangleBorder(
                     borderRadius: Style.getOnlyBorderRadius(
-                      bottomLeft: 12,
-                      bottomRight: 12,
+                      bottomLeft: Style.circularBorderRadius,
+                      bottomRight: Style.circularBorderRadius,
                     ),
                   ),
                 ),
@@ -170,17 +171,16 @@ class Dialogs {
                   backgroundColor: cancelColor,
                   foregroundColor: Colors.white,
                   minimumSize: Size.fromHeight(46.h),
+                  side: BorderSide.none,
                   shape: RoundedRectangleBorder(
                     borderRadius: Style.getOnlyBorderRadius(
-                      bottomLeft: 12,
-                      bottomRight: 0,
+                      bottomLeft: Style.circularBorderRadius,
                     ),
                   ),
                 ),
                 child: Text(cancelText),
               ),
             ),
-            SizedBox(width: 6.w),
             Expanded(
               child: TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -188,10 +188,10 @@ class Dialogs {
                   backgroundColor: confirmColor,
                   foregroundColor: Colors.white,
                   minimumSize: Size.fromHeight(46.h),
+                  side: BorderSide.none,
                   shape: RoundedRectangleBorder(
                     borderRadius: Style.getOnlyBorderRadius(
-                      bottomLeft: 0,
-                      bottomRight: 12,
+                      bottomRight: Style.circularBorderRadius,
                     ),
                   ),
                 ),
@@ -219,9 +219,9 @@ class Dialogs {
       barrierDismissible: false,
       builder: (context) {
         return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: Style.getBorderRadius()),
+          backgroundColor: Style.getCardColor(),
+          surfaceTintColor: Colors.transparent,
           child: Padding(
             padding: EdgeInsets.all(16.w),
             child: Column(
@@ -251,10 +251,9 @@ class Dialogs {
                           padding: EdgeInsets.all(8.w),
                           elevation: 0,
                           shadowColor: Style.getShadowColor(),
+                          side: BorderSide.none,
                           shape: RoundedRectangleBorder(
-                            borderRadius: Style.getOnlyBorderRadius(
-                              bottomLeft: 10,
-                            ),
+                            borderRadius: Style.getBorderRadius(),
                           ),
                           alignment: Alignment.center,
                         ),
@@ -276,10 +275,9 @@ class Dialogs {
                           padding: EdgeInsets.all(8.w),
                           elevation: 0,
                           shadowColor: Style.getShadowColor(),
+                          side: BorderSide.none,
                           shape: RoundedRectangleBorder(
-                            borderRadius: Style.getOnlyBorderRadius(
-                              bottomRight: 10,
-                            ),
+                            borderRadius: Style.getBorderRadius(),
                           ),
                           alignment: Alignment.center,
                         ),

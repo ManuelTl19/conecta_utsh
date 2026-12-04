@@ -57,6 +57,7 @@ class ExitDialog extends StatelessWidget {
                   padding: EdgeInsets.all(8.w),
                   elevation: 0,
                   shadowColor: Style.getShadowColor(),
+                  side: BorderSide.none,
                   shape: RoundedRectangleBorder(
                     borderRadius: Style.getOnlyBorderRadius(bottomLeft: 10),
                   ),
@@ -84,6 +85,7 @@ class ExitDialog extends StatelessWidget {
                   padding: EdgeInsets.all(8.w),
                   elevation: 0,
                   shadowColor: Style.getShadowColor(),
+                  side: BorderSide.none,
                   shape: RoundedRectangleBorder(
                     borderRadius: Style.getOnlyBorderRadius(bottomRight: 10),
                   ),
